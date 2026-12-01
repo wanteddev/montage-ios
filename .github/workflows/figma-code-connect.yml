@@ -1,0 +1,105 @@
+name: Figma Code Connect
+
+# figma/의 SwiftUI Code Connect 템플릿을 검증하고 게시한다.
+#
+# - PR: 타입 체크와 parse만 한다. 게시하지 않고 시크릿도 쓰지 않는다.
+#   `publish --dry-run`은 토큰이 있어야 돌아서 PR 단계에서는 뺀다(포크 PR에는 시크릿이 없다).
+# - main push(머지)·수동 실행: 공용 계정 토큰으로 Figma에 게시한다.
+
+on:
+  pull_request:
+    branches:
+      - main
+      - "release/*"
+    paths:
+      - "figma/**"
+      - ".github/workflows/figma-code-connect.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "figma/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: figma-code-connect-check-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: figma
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: figma/package-lock.json
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Parse
+        run: npx figma connect parse -c figma.config.json --exit-on-unreadable-files --skip-update-check > /dev/null
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # 게시가 겹치지 않게 한 번에 하나만 돈다. 진행 중인 게시는 끊지 않고,
+    # 대기 중인 실행은 가장 최근 것 하나만 남는다(최신 main이 마지막에 게시된다).
+    concurrency:
+      group: figma-code-connect-publish
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: figma
+    steps:
+      - name: Check ref and secret
+        env:
+          FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_CODE_CONNECT_TOKEN }}
+        working-directory: .
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::게시는 main에서만 합니다. 현재 ref: $GITHUB_REF"
+            exit 1
+          fi
+          if [ -z "$FIGMA_ACCESS_TOKEN" ]; then
+            echo "::error::FIGMA_CODE_CONNECT_TOKEN 시크릿이 없습니다. 공용 계정에서 'Code Connect: Write' 범위 토큰을 발급해 레포 시크릿에 등록하세요(figma/README.md 참고)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: figma/package-lock.json
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # 아이콘 batch는 문서 수가 많아 한 번에 올리면 request too large가 날 수 있다(montage-web과 같은 50).
+      - name: Publish
+        env:
+          FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_CODE_CONNECT_TOKEN }}
+        run: npx figma connect publish -c figma.config.json --exit-on-unreadable-files --skip-update-check --batch-size 50
