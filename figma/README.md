@@ -44,7 +44,7 @@ FIGMA_ACCESS_TOKEN=<토큰> npm run publish:dry-run
 
 자동 게시는 공용 계정(app.wantedlab@wantedlab.com)의 access token을 레포 시크릿 `FIGMA_CODE_CONNECT_TOKEN`으로 씁니다. 개인 토큰은 쓰지 않습니다.
 
-- 토큰 범위: `Code Connect: Write`
+- 토큰 범위: `Code Connect: Write`, `File content: Read`. 게시 전 검증이 Figma 파일의 노드를 조회하므로 읽기 범위도 필요합니다
 - 공용 계정 조건: Figma main 파일 편집 권한, Dev 또는 Full seat
 - 시크릿이 없으면 게시 잡이 그 이름을 알려주며 실패합니다. 토큰이 만료되면 공용 계정에서 다시 발급해 같은 이름으로 덮어씁니다.
 

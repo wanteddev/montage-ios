@@ -60,8 +60,9 @@ jobs:
     runs-on: ubuntu-latest
     # 게시가 겹치지 않게 한 번에 하나만 돈다. 진행 중인 게시는 끊지 않고,
     # 대기 중인 실행은 가장 최근 것 하나만 남는다(최신 main이 마지막에 게시된다).
+    # main이 아닌 수동 실행은 바로 실패하므로 별도 그룹에 둬서 대기 중인 main 게시를 밀어내지 않게 한다.
     concurrency:
-      group: figma-code-connect-publish
+      group: ${{ github.ref == 'refs/heads/main' && 'figma-code-connect-publish' || format('figma-code-connect-publish-{0}', github.run_id) }}
       cancel-in-progress: false
     defaults:
       run:
@@ -77,7 +78,7 @@ jobs:
             exit 1
           fi
           if [ -z "$FIGMA_ACCESS_TOKEN" ]; then
-            echo "::error::FIGMA_CODE_CONNECT_TOKEN 시크릿이 없습니다. 공용 계정에서 'Code Connect: Write' 범위 토큰을 발급해 레포 시크릿에 등록하세요(figma/README.md 참고)."
+            echo "::error::FIGMA_CODE_CONNECT_TOKEN 시크릿이 없습니다. 공용 계정에서 'Code Connect: Write'와 'File content: Read' 범위 토큰을 발급해 레포 시크릿에 등록하세요(figma/README.md 참고)."
             exit 1
           fi
 
