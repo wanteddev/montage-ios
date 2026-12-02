@@ -17,7 +17,15 @@ Web(React)은 `wanteddev/montage-web`의 `figma/`, Android(Compose)는 `wantedde
 
 ## 수정 → 확인 → 게시
 
-이 폴더에서 실행합니다. Node.js가 필요합니다. CLI와 하위 의존성은 `package-lock.json`에 고정한 버전을 쓰므로 `npm ci`로 설치합니다. `npm install`은 lock을 다시 쓸 수 있고, `@latest`는 실행할 때마다 버전이 바뀌어 parse 결과를 비교하기 어렵습니다. 의존성을 올릴 때만 `npm install`로 lock을 갱신해 함께 커밋합니다.
+`figma/`를 고친 PR이 main에 머지되면 Actions의 `Figma Code Connect` 워크플로(`.github/workflows/figma-code-connect.yml`)가 **자동으로 게시**합니다. 사람이 할 일은 PR을 올리기 전 로컬 확인뿐입니다.
+
+| 시점 | 워크플로가 하는 일 |
+|---|---|
+| `figma/`를 건드린 PR | 타입 체크와 parse. 게시하지 않습니다 |
+| main에 머지(push) | 타입 체크 후 게시 |
+| Actions에서 수동 실행(main) | 타입 체크 후 게시. 자동 게시가 실패했거나 템플릿 변경 없이 다시 올릴 때 씁니다 |
+
+로컬 확인은 이 폴더에서 실행합니다. Node.js가 필요합니다. CLI와 하위 의존성은 `package-lock.json`에 고정한 버전을 쓰므로 `npm ci`로 설치합니다. `npm install`은 lock을 다시 쓸 수 있고, `@latest`는 실행할 때마다 버전이 바뀌어 parse 결과를 비교하기 어렵습니다. 의존성을 올릴 때만 `npm install`로 lock을 갱신해 함께 커밋합니다.
 
 ```bash
 npm ci
@@ -28,16 +36,27 @@ npm run typecheck
 # 2. 스니펫이 어떻게 나오는지 확인 (게시하지 않음)
 npm run parse
 
-# 3. 게시 전 점검 (게시하지 않음)
-FIGMA_ACCESS_TOKEN=<개인 토큰> npm run publish:dry-run
-
-# 4. 게시
-FIGMA_ACCESS_TOKEN=<개인 토큰> npx figma connect publish -c figma.config.json
+# 3. 게시 전 점검 (게시하지 않음, 토큰 필요)
+FIGMA_ACCESS_TOKEN=<토큰> npm run publish:dry-run
 ```
 
-게시에 필요한 것:
-- Figma main 파일 편집 권한, Dev 또는 Full seat
-- `Code Connect: Write` 범위의 개인 access token. 토큰은 커밋하지 않습니다.
+### 게시 토큰
+
+자동 게시는 레포 시크릿 `FIGMA_TOKEN`을 씁니다. 아이콘 동기화(montage-web 재사용 워크플로)가 쓰는 토큰과 같은 시크릿이고, montage-web도 같은 이름의 시크릿으로 Code Connect를 게시합니다.
+
+- 토큰 범위: `Code Connect: Write`, `File content: Read`. 게시 전 검증이 Figma 파일의 노드를 조회하므로 읽기 범위도 필요합니다
+- 토큰 계정 조건: Figma main 파일 편집 권한, Dev 또는 Full seat
+- 시크릿이 없으면 게시 잡이 그 이름을 알려주며 실패합니다. 토큰을 교체하면 아이콘 동기화도 같이 영향을 받으므로 두 범위를 모두 넣어 발급합니다.
+
+### 수동 게시 (예비 수단)
+
+Actions를 쓸 수 없을 때만 로컬에서 게시합니다. main을 받은 상태에서 실행합니다. 머지되지 않은 템플릿을 올리면 다음 자동 게시가 덮어쓸 때까지 Figma와 main이 어긋납니다.
+
+```bash
+FIGMA_ACCESS_TOKEN=<토큰> npx figma connect publish -c figma.config.json --batch-size 50
+```
+
+토큰은 커밋하지 않습니다.
 
 ## 아이콘 batch
 
@@ -48,7 +67,7 @@ FIGMA_ACCESS_TOKEN=<개인 토큰> npx figma connect publish -c figma.config.jso
 1. `/montage-icon-sync`(또는 Actions의 `Figma Icon Sync` 수동 실행)로 아이콘을 동기화합니다.
 2. sync job(montage-web 재사용 워크플로)이 Figma API로 아이콘 SVG와 `output/result.json`을 받습니다.
 3. `scripts/icon_sync.js`가 SVG로 에셋과 enum을 갱신하고, `result.json`으로 batch를 다시 만듭니다. 결과는 한 커밋에 같이 들어갑니다.
-4. 동기화 PR이 머지되면 [게시](#수정--확인--게시)합니다. **게시는 자동이 아닙니다.** 게시 전에는 새 아이콘에 Dev Mode 스니펫이 나오지 않습니다.
+4. 동기화 PR이 머지되면 batch 변경이 main에 들어가므로 [자동 게시](#수정--확인--게시)가 돕니다. 게시가 끝나기 전에는 새 아이콘에 Dev Mode 스니펫이 나오지 않습니다. 게시가 실패하면 Actions의 `Figma Code Connect` 실행 로그를 확인하고 수동 실행으로 다시 게시합니다.
 
 ### 노드 ID 출처
 
