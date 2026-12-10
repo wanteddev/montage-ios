@@ -106,8 +106,8 @@ jobs:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
-      # 러너 키체인의 배포 인증서(ASC 3N35U4SY53, match가 관리)의 SHA-1. 인증서를 교체하면 함께 바꾼다.
-      SIGNING_CERT_SHA1: AE40A1C3AD7F965C24F3C53BC80E650DC70EEDB4
+      # 러너 키체인의 배포 인증서(ASC 5JN3XVRDYV, match가 관리)의 SHA-1. 인증서를 교체하면 함께 바꾼다.
+      SIGNING_CERT_SHA1: AD7F6A6886AA3E840F6CBA1EE008E51D464C5138
     steps:
       - name: Checkout
         uses: actions/checkout@v6
