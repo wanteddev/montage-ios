@@ -1,7 +1,7 @@
 import { PACKAGE_NAME, PACKAGE_VERSION } from "./core/config.js";
 
 const REPO_URL = "https://github.com/wanteddev/montage-ios";
-const PUBLIC_ORIGIN = "https://montage-ios.lab.wntd.co";
+const PUBLIC_ORIGIN = "https://montage-ios.lab.wanted.co.kr";
 
 export function escapeHtml(value: string): string {
   return value
