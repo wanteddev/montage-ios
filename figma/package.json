@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@figma/code-connect": "2.1.1",
+    "@figma/code-connect": "2.2.0",
     "typescript": "7.0.2"
   }
 }
