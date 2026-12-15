@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "count": 360,
+  "count": 365,
   "icons": [
     "agent",
     "agentColor",
@@ -260,10 +260,15 @@
     "moreVerticalTight",
     "musicMicrophone",
     "navigationCareer",
+    "navigationCareerFill",
     "navigationMenu",
+    "navigationMenuFill",
     "navigationMypage",
+    "navigationMypageFill",
     "navigationRecruit",
+    "navigationRecruitFill",
     "navigationSocial",
+    "navigationSocialFill",
     "palette",
     "paletteFill",
     "passport",
