@@ -291,10 +291,15 @@ public enum Icon: String, CaseIterable {
     case moreVerticalTight
     case musicMicrophone
     case navigationCareer
+    case navigationCareerFill
     case navigationMenu
+    case navigationMenuFill
     case navigationMypage
+    case navigationMypageFill
     case navigationRecruit
+    case navigationRecruitFill
     case navigationSocial
+    case navigationSocialFill
     case palette
     case paletteFill
     case passport
