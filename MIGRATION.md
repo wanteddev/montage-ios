@@ -10,6 +10,28 @@ Each major section is written against the **last release tag of the previous maj
 
 ---
 
+## 4.7
+
+**Baseline: v4.7.0 → 4.7.1**
+
+### BottomSheet in portrait half-fold
+
+**Kind: Visual check**
+
+On iOS 27.1 or later, when an iPhone Duo is half-folded in portrait and the fold runs horizontally, `.bottomSheet` shrinks so it fits in the lower half below the fold. The system sheet has no such placement, so Montage reads the fold position and sets the height itself. Content taller than the reduced height scrolls inside the sheet. This applies only to apps built with Xcode 27.1 or later (iOS 27.1 SDK); apps built with an older Xcode compile without it and behave as in 4.7.0.
+
+| Situation | 4.7.0 | 4.7.1 |
+|---|---|---|
+| Portrait half-fold | Height from `resize`, crossing the fold | **Shrinks to the height below the fold** |
+| Unfolded, folded, landscape half-fold, other iPhones, below iOS 27.1, built with Xcode before 27.1 | No change | No change |
+| Switching between half-fold and unfolded | - | The sheet height changes without animation |
+
+The full-screen form (`.bottomSheet(isFullScreenCover: true)`) is not affected. Sheets presented with the system `.sheet` plus `presentationDetents`, and UIKit `sheetPresentationController` sheets, do not change either.
+
+**Screens to check**: open the screens found by `grep -rn "\.bottomSheet(" --include='*.swift'` in portrait half-fold on Duo, and confirm the main buttons stay visible at the reduced height and the content scrolls.
+
+---
+
 ## 4.5
 
 **Baseline: v4.4.0 → 4.5.0**

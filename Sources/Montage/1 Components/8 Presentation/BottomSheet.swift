@@ -370,7 +370,7 @@ public struct BottomSheet: View {
     }
     
     private var bottomSheetMaxHeight: CGFloat {
-        switch resize {
+        let height: CGFloat = switch resize {
         case .hug:
             min(maxDetentHeight, bottomSheetContentHeight)
         case .fixedRatio(let ratio):
@@ -380,6 +380,18 @@ public struct BottomSheet: View {
         case .flexible, .fill:
             maxDetentHeight
         }
+        return clampedBelowFold(height)
+    }
+
+    /// 세로 반접힘처럼 접는 선이 가로로 지나면 높이를 접는 선 아래 높이로 줄인다.
+    ///
+    /// 시스템은 가로로 지나는 접는 선을 피해 시트를 옮겨 주지 않는다. 시트는 아래에 붙어 있으므로 높이만 줄이면
+    /// 아래쪽 절반에 놓인다. 넘치는 콘텐츠는 ``isContentScrollable``에 따라 시트 안에서 스크롤한다.
+    private func clampedBelowFold(_ height: CGFloat) -> CGFloat {
+        guard modalKind == .bottomSheet, let heightBelowFold = windowSafeArea?.heightBelowHorizontalFold else {
+            return height
+        }
+        return min(height, heightBelowFold)
     }
     
     private var bottomSheetContentHeight: CGFloat {
@@ -404,13 +416,13 @@ public struct BottomSheet: View {
             return [.large]
         }
         guard isContentMeasured else {
-            return [.height(maxDetentHeight)]
+            return [.height(clampedBelowFold(maxDetentHeight))]
         }
         switch resize {
         case .flexible:
             return [
-                .height(min(bottomSheetContentHeight, maxDetentHeight / 2 + windowSafeArea.insets.bottom)),
-                .height(min(bottomSheetContentHeight, maxDetentHeight))
+                .height(clampedBelowFold(min(bottomSheetContentHeight, maxDetentHeight / 2 + windowSafeArea.insets.bottom))),
+                .height(clampedBelowFold(min(bottomSheetContentHeight, maxDetentHeight)))
             ]
         default:
             return [.height(bottomSheetMaxHeight)]
