@@ -2,9 +2,9 @@
 
 [English](./MIGRATION.md) | [한국어](./MIGRATION.ko.md)
 
-Changes required to move between major versions, plus visual changes shipped in minor versions. Newest first.
+Changes required to move between major versions, plus visual changes shipped in minor and patch versions. Newest first.
 
-**This document covers breaking changes and visual changes only.** Minor-version sections (`## X.Y`) compile cleanly but change how a screen looks or behaves, so check the affected screens after updating. New components and modifiers are listed by name under [Added APIs](#added-apis); see the [release notes](https://github.com/wanteddev/montage-ios/releases) for details.
+**This document covers breaking changes and visual changes only.** Minor-version sections (`## X.Y`) cover that minor and its patch releases (`X.Y.Z`). The changes in them compile cleanly but change how a screen looks or behaves, so check the affected screens after updating. New components and modifiers are listed by name under [Added APIs](#added-apis); see the [release notes](https://github.com/wanteddev/montage-ios/releases) for details.
 
 Each major section is written against the **last release tag of the previous major**. APIs that appeared and disappeared during development are not listed, since nobody upgrading from the previous release ever saw them.
 

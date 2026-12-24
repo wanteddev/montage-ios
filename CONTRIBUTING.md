@@ -64,22 +64,39 @@ git checkout -b feature/your-feature
 > - Generated outputs (`documentation/`, `packages/montage-mcp/data/`, `THIRD_PARTY_LICENSES.md`) are produced by CI with the build machine's Xcode, because the DocC output differs by Xcode version. You don't need to run `make` and commit them yourself.
 > - For PRs from forks, CI cannot push to your branch. After the PR is merged, the `sync-docs` workflow opens a follow-up PR that updates the generated outputs.
 
-## Breaking Changes
+## Versioning
 
-Montage follows [Semantic Versioning](https://semver.org/). Breaking changes land only in major releases. Outside a major release cycle, mark the old API with `@available(*, deprecated)` and remove it when the next major release is prepared.
+Montage follows [Semantic Versioning](https://semver.org/). The version is decided by what happens to the `public` API.
+
+| Version | What goes in |
+|---|---|
+| Major | Breaking changes |
+| Minor | Backward compatible additions to the `public` API, and APIs newly marked `@available(*, deprecated)` |
+| Patch | Changes that leave the `public` API as it is, including bug fixes and visual changes |
+
+When a release mixes several kinds, the highest one wins. A visual change that ships together with a new `public` API is a minor release.
+
+### Breaking changes
+
+Breaking changes land only in major releases. Outside a major release cycle, mark the old API with `@available(*, deprecated)` and remove it when the next major release is prepared.
 
 A change is breaking when it does any of the following:
 
 - Removes, renames, or changes the signature of a `public` declaration (parameters, argument labels, return type)
 - Removes an `@available(*, deprecated)` declaration
 - Removes an `enum` case or a component option such as a variant or size
-- Changes the rendered result while the API stays the same - radius, typography, padding, icon size, or color token values. These produce no compile error, so they are the easiest for adopters to miss
 
-Changing only a default value still counts as breaking if the rendered result changes.
+### Visual changes
+
+A visual change alters the rendered result or behavior while the API stays the same - radius, typography, padding, icon size, color token values, default values, or interactions. These produce no compile error, so they are the easiest for adopters to miss.
+
+The `public` API does not change, so a visual change goes in a patch release, and it must be recorded in the migration guide.
+
+Changes that alter every screen at once, such as adjusting a global token value, still land only in major releases. This is Montage's own release policy rather than a SemVer rule: apps that depend on Montage with `upToNextMajor` pick up minor and patch releases automatically, and a change that wide would reach them before anyone had a chance to check.
 
 ### Updating the migration guide
 
-A pull request that introduces a breaking change **must update the migration guide in the same pull request**. The guide ships in two languages and **both have to be updated together**: [MIGRATION.md](./MIGRATION.md) (English) and [MIGRATION.ko.md](./MIGRATION.ko.md) (Korean). Add an entry under the section for the target major version (`## X.0`) and cover:
+A pull request that introduces a breaking change or a visual change **must update the migration guide in the same pull request**. The guide ships in two languages and **both have to be updated together**: [MIGRATION.md](./MIGRATION.md) (English) and [MIGRATION.ko.md](./MIGRATION.ko.md) (Korean). Add breaking changes under the section for the target major version (`## X.0`), and visual changes under the minor-version section the release belongs to (`## X.Y`). For a patch release, state the version the change starts from, such as "Since X.Y.Z". Each entry covers:
 
 | Field | What to write |
 |---|---|
@@ -88,6 +105,8 @@ A pull request that introduces a breaking change **must update the migration gui
 | Visual change | If the rendering changes, add a row to the visual-changes section describing what looks different |
 
 In the checklist section, add a `grep` pattern adopters can run to find leftover call sites, or name the screen they need to verify by eye.
+
+The visual-changes and checklist sections belong to the major-version section (`## X.0`). In a minor-version section (`## X.Y`), put the table of what changed and the screens to check, including the `grep` pattern, inside the entry itself.
 
 If a removed API or token has no replacement, say so explicitly instead of suggesting the closest match. An approximate mapping hides the fact that the result changed.
 
