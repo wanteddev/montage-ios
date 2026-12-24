@@ -30,6 +30,19 @@ The full-screen form (`.bottomSheet(isFullScreenCover: true)`) is not affected. 
 
 **Screens to check**: open the screens found by `grep -rn "\.bottomSheet(" --include='*.swift'` in portrait half-fold on Duo, and confirm the main buttons stay visible at the reduced height and the content scrolls.
 
+### Popover corners on iOS 26.0
+
+**Kind: Visual check**
+
+Before 4.7.1, Popover corners on iOS 26.0 were clipped with the system radius. Since 4.7.1 they use the spec value. The spec value itself is unchanged and no code changes are needed.
+
+| Item | 4.7.0 | 4.7.1 |
+|---|---|---|
+| Popover corners on iOS 26.0 | 34 | **12** |
+| iOS 26.5 and later, iOS 18 and earlier | 12 | No change |
+
+**Screens to check**: Open the screens found with `grep -rnE "\.popover(Normal|Custom)\(" --include='*.swift'` on iOS 26.0. If `popoverCustom` content clips itself with a radius larger than 12, that radius is what you see.
+
 ---
 
 ## 4.5
