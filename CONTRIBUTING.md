@@ -71,7 +71,7 @@ Montage follows [Semantic Versioning](https://semver.org/). The version is decid
 | Version | What goes in |
 |---|---|
 | Major | Breaking changes |
-| Minor | Backward compatible additions to the `public` API, and APIs newly marked `@available(*, deprecated)` |
+| Minor | Backward compatible additions to the `public` API, including new parameters with a default value, and APIs newly marked `@available(*, deprecated)` |
 | Patch | Changes that leave the `public` API as it is, including bug fixes and visual changes |
 
 When a release mixes several kinds, the highest one wins. A visual change that ships together with a new `public` API is a minor release.
@@ -82,7 +82,7 @@ Breaking changes land only in major releases. Outside a major release cycle, mar
 
 A change is breaking when it does any of the following:
 
-- Removes, renames, or changes the signature of a `public` declaration (parameters, argument labels, return type)
+- Removes, renames, or changes the signature of a `public` declaration (adding a parameter without a default value, removing a parameter, changing argument labels or the return type)
 - Removes an `@available(*, deprecated)` declaration
 - Removes an `enum` case or a component option such as a variant or size
 
