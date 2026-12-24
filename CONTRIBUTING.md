@@ -90,9 +90,7 @@ A change is breaking when it does any of the following:
 
 A visual change alters the rendered result or behavior while the API stays the same - radius, typography, padding, icon size, color token values, default values, or interactions. These produce no compile error, so they are the easiest for adopters to miss.
 
-The `public` API does not change, so a visual change goes in a patch release, and it must be recorded in the migration guide.
-
-Changes that alter every screen at once, such as adjusting a global token value, still land only in major releases. This is Montage's own release policy rather than a SemVer rule: apps that depend on Montage with `upToNextMajor` pick up minor and patch releases automatically, and a change that wide would reach them before anyone had a chance to check.
+The `public` API does not change, so a visual change goes in a patch release. This includes changes that alter every screen at once, such as adjusting a global token value. Apps that depend on Montage with `upToNextMajor` pick up minor and patch releases automatically, so the migration guide must say which screens to check.
 
 ### Updating the migration guide
 
