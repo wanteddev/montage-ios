@@ -10,6 +10,25 @@ Each major section is written against the **last release tag of the previous maj
 
 ---
 
+## 4.7
+
+**Baseline: v4.7.0 → 4.7.1**
+
+### Popover corners on iOS 26.0
+
+**Kind: Visual check**
+
+On iOS 26.0, Popover corners were clipped with the system radius. They now use the spec value. The spec value itself is unchanged and no code changes are needed.
+
+| Item | 4.7.0 | 4.7.1 |
+|---|---|---|
+| Popover corners on iOS 26.0 | 34 | **12** |
+| iOS 26.5 and later, iOS 18 and earlier | 12 | No change |
+
+**Screens to check**: Open the screens found with `grep -rnE "\.popover(Normal|Custom)\(" --include='*.swift'` on iOS 26.0. If `popoverCustom` content clips itself with a radius larger than 12, that radius is what you see.
+
+---
+
 ## 4.5
 
 **Baseline: v4.4.0 → 4.5.0**
