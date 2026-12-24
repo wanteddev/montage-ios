@@ -15,6 +15,17 @@ public struct WindowSafeAreaMetrics: Equatable {
     public var insets: EdgeInsets
     /// window 크기에서 safe area 인셋을 뺀 크기.
     public var size: CGSize
+    /// 가로로 지나는 접는 선(세로 반접힘)의 window 좌표 영역. 접는 선 주변 여백을 포함한다.
+    ///
+    /// iOS 27.1 이상에서 기기가 반쯤 접혀 접는 선이 가로로 지날 때만 값이 있다.
+    var horizontalFoldFrame: CGRect?
+
+    /// 가로로 지나는 접는 선 아래에서 safe area 아래쪽 인셋을 뺀 높이. 접는 선이 없으면 `nil`이다.
+    var heightBelowHorizontalFold: CGFloat? {
+        guard let horizontalFoldFrame else { return nil }
+        let windowHeight = insets.top + size.height + insets.bottom
+        return max(0, windowHeight - horizontalFoldFrame.maxY - insets.bottom)
+    }
 
     /// - Parameters:
     ///   - insets: window의 safe area 인셋
@@ -125,13 +136,25 @@ private struct WindowSafeAreaReader: UIViewRepresentable {
         /// 레이아웃 콜백 안에서 SwiftUI 상태를 바로 바꾸지 않도록 다음 런루프에 넘긴다.
         private func reportIfChanged() {
             guard let window else { return }
-            let value = WindowSafeAreaMetrics(insets: window.safeAreaInsets.insets, size: window.safeAreaSize)
+            var value = WindowSafeAreaMetrics(insets: window.safeAreaInsets.insets, size: window.safeAreaSize)
+            value.horizontalFoldFrame = Self.horizontalFoldFrame(in: window)
             WindowSafeAreaReader.lastMetrics = value
             guard value != reportedValue else { return }
             reportedValue = value
             DispatchQueue.main.async { [weak self] in
                 self?.action?(value)
             }
+        }
+
+        /// window에서 가로로 지나는 접는 선을 찾는다.
+        ///
+        /// 시트처럼 접는 선 아래로 옮겨지는 뷰에서 조회하면 옮긴 뒤 겹치지 않아 결과가 비므로 window에서 읽는다.
+        /// `layoutSubviews`에서 불러야 접힘 상태가 바뀔 때 UIKit이 다시 레이아웃한다.
+        private static func horizontalFoldFrame(in window: UIWindow) -> CGRect? {
+            guard #available(iOS 27.1, *) else { return nil }
+            return window.reservedRegions(kind: .division)
+                .first { $0.frame.width > $0.frame.height }?
+                .frame
         }
     }
 }
