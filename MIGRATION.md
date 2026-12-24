@@ -2,9 +2,9 @@
 
 [English](./MIGRATION.md) | [한국어](./MIGRATION.ko.md)
 
-Changes required to move between major versions, plus visual changes shipped in minor versions. Newest first.
+Changes required to move between major versions, plus visual changes shipped in minor and patch versions. Newest first.
 
-**This document covers breaking changes and visual changes only.** Minor-version sections (`## X.Y`) compile cleanly but change how a screen looks or behaves, so check the affected screens after updating. New components and modifiers are listed by name under [Added APIs](#added-apis); see the [release notes](https://github.com/wanteddev/montage-ios/releases) for details.
+**This document covers breaking changes and visual changes only.** Minor-version sections (`## X.Y`) cover that minor and its patch releases (`X.Y.Z`). The changes in them compile cleanly but change how a screen looks or behaves, so check the affected screens after updating. New components and modifiers are listed by name under [Added APIs](#added-apis); see the [release notes](https://github.com/wanteddev/montage-ios/releases) for details.
 
 Each major section is written against the **last release tag of the previous major**. APIs that appeared and disappeared during development are not listed, since nobody upgrading from the previous release ever saw them.
 
@@ -14,11 +14,27 @@ Each major section is written against the **last release tag of the previous maj
 
 **Baseline: v4.7.0 → 4.7.1**
 
+### BottomSheet in portrait half-fold
+
+**Kind: Visual check**
+
+On iOS 27.1 or later, when an iPhone Duo is half-folded in portrait and the fold runs horizontally, `.bottomSheet` shrinks so it fits in the lower half below the fold. The system sheet has no such placement, so Montage reads the fold position and sets the height itself. Content taller than the reduced height scrolls inside the sheet. This applies only to apps built with Xcode 27.1 or later (iOS 27.1 SDK); apps built with an older Xcode compile without it and behave as in 4.7.0.
+
+| Situation | 4.7.0 | 4.7.1 |
+|---|---|---|
+| Portrait half-fold | Height from `resize`, crossing the fold | **Shrinks to the height below the fold** |
+| Unfolded, folded, landscape half-fold, other iPhones, below iOS 27.1, built with Xcode before 27.1 | No change | No change |
+| Switching between half-fold and unfolded | - | The sheet height changes without animation |
+
+The full-screen form (`.bottomSheet(isFullScreenCover: true)`) is not affected. Sheets presented with the system `.sheet` plus `presentationDetents`, and UIKit `sheetPresentationController` sheets, do not change either.
+
+**Screens to check**: open the screens found by `grep -rn "\.bottomSheet(" --include='*.swift'` in portrait half-fold on Duo, and confirm the main buttons stay visible at the reduced height and the content scrolls.
+
 ### Popover corners on iOS 26.0
 
 **Kind: Visual check**
 
-On iOS 26.0, Popover corners were clipped with the system radius. They now use the spec value. The spec value itself is unchanged and no code changes are needed.
+Before 4.7.1, Popover corners on iOS 26.0 were clipped with the system radius. Since 4.7.1 they use the spec value. The spec value itself is unchanged and no code changes are needed.
 
 | Item | 4.7.0 | 4.7.1 |
 |---|---|---|
