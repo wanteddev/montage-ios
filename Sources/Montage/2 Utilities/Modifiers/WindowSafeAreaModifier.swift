@@ -150,11 +150,16 @@ private struct WindowSafeAreaReader: UIViewRepresentable {
         ///
         /// 시트처럼 접는 선 아래로 옮겨지는 뷰에서 조회하면 옮긴 뒤 겹치지 않아 결과가 비므로 window에서 읽는다.
         /// `layoutSubviews`에서 불러야 접힘 상태가 바뀔 때 UIKit이 다시 레이아웃한다.
+        /// `reservedRegions`는 iOS 27.1 SDK(UIKit 9127.0.85)부터 있어, 그보다 오래된 SDK로 빌드하면 항상 `nil`이다.
         private static func horizontalFoldFrame(in window: UIWindow) -> CGRect? {
+            #if canImport(UIKit, _version: 9127.0.85)
             guard #available(iOS 27.1, *) else { return nil }
             return window.reservedRegions(kind: .division)
                 .first { $0.frame.width > $0.frame.height }?
                 .frame
+            #else
+            return nil
+            #endif
         }
     }
 }
