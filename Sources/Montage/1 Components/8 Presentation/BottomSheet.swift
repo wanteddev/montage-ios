@@ -12,7 +12,7 @@ import SwiftUI
 /// 다양한 크기와 동작을 지원하며, 내비게이션 바·액션 영역·핸들을 설정할 수 있습니다.
 ///
 /// 띄우는 방법은 두 가지입니다. 대개는
-/// ``SwiftUI/View/bottomSheet(isPresented:isFullScreenCover:needHandle:resize:contentVerticalPadding:contentHorizontalPadding:navigation:actionArea:onDismiss:_:)``
+/// ``SwiftUI/View/bottomSheet(isPresented:isFullScreenCover:needHandle:dismissOnTapOutside:resize:contentVerticalPadding:contentHorizontalPadding:navigation:actionArea:onDismiss:_:)``
 /// 수정자를 씁니다. 표시 애니메이션과 딤 처리까지 함께 해 줍니다.
 ///
 /// ```swift
@@ -35,16 +35,20 @@ import SwiftUI
 ///     )
 /// ```
 ///
+/// 핸들이 없으면 아래로 쓸어내려도 닫히지 않습니다. 핸들이 있으면 쓸어내려 닫을 수 있습니다.
+/// 바깥(dim)을 탭하면 핸들과 상관없이 닫힙니다.
+///
 /// `presentationDetents`·`interactiveDismissDisabled`처럼 SwiftUI 표준 시트 옵션을 함께
 /// 얹어야 할 때는 이 타입을 직접 만들어 `.sheet` 안에 넣습니다. 수정자는 표시까지 맡으므로
-/// 그 옵션을 끼워 넣을 자리가 없습니다.
+/// 그 옵션을 끼워 넣을 자리가 없습니다. 핸들을 보이면서 닫기를 막으려면
+/// `interactiveDismissDisabled()`를 함께 얹습니다. iOS 시트는 쓸어내리기와 바깥(dim) 탭을 함께
+/// 다루므로, 이렇게 하면 쓸어내리기와 바깥 탭 모두로 닫히지 않습니다. 쓸어내리기만 막는 방법은 없습니다.
 ///
 /// ```swift
 /// .sheet(isPresented: $showBottomSheet) {
 ///     BottomSheet {
 ///         Text("바텀 시트 내용")
 ///     }
-///     .needHandle(false)
 ///     .presentationDetents([.large])
 ///     .interactiveDismissDisabled()
 /// }
@@ -196,6 +200,15 @@ public struct BottomSheet: View {
         )
         .presentationDetents(detents)
         .presentationDragIndicator(.hidden)
+        // 핸들이 없으면 쓸어내려 닫지 못하게 한다(Android·웹과 같은 동작). 핸들이 있을 때는
+        // 아무것도 얹지 않아야 사용처가 밖에서 건 `interactiveDismissDisabled()`가 그대로 살아남는다.
+        // `interactiveDismissDisabled`는 dim 탭 닫기까지 막으므로, dim 탭 닫기는 따로 되살린다.
+        .modifying { originalView in
+            if needHandle { return originalView }
+            return originalView
+                .interactiveDismissDisabled()
+                .modifier(SheetDimTapDismissModifier(isEnabled: modalKind == .bottomSheet && dismissOnTapOutside))
+        }
         .modifying { originalView in
             Group {
                 if #available(iOS 16.4, *) {
@@ -227,6 +240,7 @@ public struct BottomSheet: View {
     // MARK: - Modifiers
     
     private var needHandle = true
+    private var dismissOnTapOutside = true
     private var resize: Resize = .hug
     private var navigation: (() -> Montage.ModalNavigation)?
     private var actionArea: (() -> ActionArea)?
@@ -248,6 +262,8 @@ public struct BottomSheet: View {
     
     /// 바텀 시트 상단의 핸들 표시 여부를 설정합니다.
     ///
+    /// 핸들이 없으면 아래로 쓸어내려 닫을 수 없습니다. 바깥(dim)을 탭하면 닫힙니다.
+    ///
     /// - Parameter needHandle: 핸들 표시 여부
     /// - Returns: 수정된 바텀 시트 뷰
     public func needHandle(_ needHandle: Bool) -> Self {
@@ -256,6 +272,20 @@ public struct BottomSheet: View {
         return zelf
     }
     
+    /// 바깥(dim)을 탭했을 때 닫을지 설정합니다.
+    ///
+    /// 핸들이 없는 시트에만 적용됩니다. `false`면 바깥을 탭해도 닫히지 않아, 핸들이 없는 시트는
+    /// 쓸어내리기와 바깥 탭 모두로 닫히지 않습니다. 핸들이 있는 시트는 시스템이 쓸어내리기와 바깥 탭을
+    /// 함께 다루므로 이 값을 따르지 않습니다. 둘 다 막으려면 `interactiveDismissDisabled()`를 씁니다.
+    ///
+    /// - Parameter dismissOnTapOutside: 바깥 탭으로 닫을지 여부
+    /// - Returns: 수정된 바텀 시트 뷰
+    public func dismissOnTapOutside(_ dismissOnTapOutside: Bool) -> Self {
+        var zelf = self
+        zelf.dismissOnTapOutside = dismissOnTapOutside
+        return zelf
+    }
+
     /// 바텀 시트의 크기 조절 방식을 설정합니다.
     ///
     /// - Parameter resize: 크기 조절 방식
@@ -554,6 +584,7 @@ struct BottomSheetModifier: ViewModifier {
     @Binding private var isPresented: Bool
     private let isFullScreenCover: Bool
     private let needHandle: Bool
+    private let dismissOnTapOutside: Bool
     private let resize: BottomSheet.Resize
     private let contentVerticalPadding: ModalContentPadding.Vertical
     private let contentHorizontalPadding: ModalContentPadding.Horizontal
@@ -569,6 +600,7 @@ struct BottomSheetModifier: ViewModifier {
         isPresented: Binding<Bool>,
         isFullScreenCover: Bool = false,
         needHandle: Bool = true,
+        dismissOnTapOutside: Bool = true,
         resize: BottomSheet.Resize = .hug,
         contentVerticalPadding: ModalContentPadding.Vertical = .none,
         contentHorizontalPadding: ModalContentPadding.Horizontal = .default,
@@ -580,6 +612,7 @@ struct BottomSheetModifier: ViewModifier {
         _isPresented = isPresented
         self.isFullScreenCover = isFullScreenCover
         self.needHandle = needHandle
+        self.dismissOnTapOutside = dismissOnTapOutside
         self.resize = resize
         self.contentVerticalPadding = contentVerticalPadding
         self.contentHorizontalPadding = contentHorizontalPadding
@@ -619,6 +652,7 @@ struct BottomSheetModifier: ViewModifier {
                             bottomSheetContent
                         }
                         .needHandle(needHandle)
+                        .dismissOnTapOutside(dismissOnTapOutside)
                         .resize(resize)
                         .contentPadding(
                             vertical: contentVerticalPadding,
@@ -642,7 +676,8 @@ extension View {
     /// - Parameters:
     ///   - isPresented: 모달 표시 여부를 제어하는 바인딩
     ///   - isFullScreenCover: 전체 화면 모달로 표시할지 여부, 생략하면 기본값으로 `false` 적용
-    ///   - needHandle: 상단 핸들 표시 여부, 생략하면 기본값으로 `true` 적용
+    ///   - needHandle: 상단 핸들 표시 여부, 생략하면 기본값으로 `true` 적용. 핸들이 없으면 쓸어내려 닫을 수 없습니다
+    ///   - dismissOnTapOutside: 핸들이 없을 때 바깥(dim) 탭으로 닫을지 여부, 생략하면 기본값으로 `true` 적용. 핸들이 있으면 따르지 않습니다
     ///   - resize: 모달 크기 조절 방식, 생략하면 기본값으로 `.hug` 적용
     ///   - contentVerticalPadding: 콘텐츠 상하 여백의 적용 범위, 생략하면 기본값으로 `.none` 적용
     ///   - contentHorizontalPadding: 콘텐츠 좌우 여백의 적용 여부, 생략하면 기본값으로 `.default` 적용
@@ -655,6 +690,7 @@ extension View {
         isPresented: Binding<Bool>,
         isFullScreenCover: Bool = false,
         needHandle: Bool = true,
+        dismissOnTapOutside: Bool = true,
         resize: BottomSheet.Resize = .hug,
         contentVerticalPadding: ModalContentPadding.Vertical = .none,
         contentHorizontalPadding: ModalContentPadding.Horizontal = .default,
@@ -668,6 +704,7 @@ extension View {
                 isPresented: isPresented,
                 isFullScreenCover: isFullScreenCover,
                 needHandle: needHandle,
+                dismissOnTapOutside: dismissOnTapOutside,
                 resize: resize,
                 contentVerticalPadding: contentVerticalPadding,
                 contentHorizontalPadding: contentHorizontalPadding,
