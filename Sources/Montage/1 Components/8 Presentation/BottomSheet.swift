@@ -101,6 +101,9 @@ public struct BottomSheet: View {
     @State private var isContentMeasured = false
     /// 내비게이션과 콘텐츠를 담는 영역에서 safe area를 뺀 높이. 키보드가 올라오면 그만큼 줄어든다.
     @State private var containerHeight: CGFloat = 0
+    /// ``containerHeight``를 쟀는지 여부. 재기 전에 콘텐츠를 그리면 안쪽 목록이 전체 높이로 펼쳐져, 보이지 않는
+    /// 항목까지 만들어지고 `onAppear`가 불린다. 한 번 잰 뒤에는 콘텐츠가 사라지지 않게 되돌리지 않는다.
+    @State private var isContainerMeasured = false
     /// 스크롤 영역의 높이. 아래쪽 safe area까지 포함한다.
     @State private var scrollViewHeight: CGFloat = 0
     /// 콘텐츠가 원하는 높이. 시트 높이를 정하는 데 쓴다. 지금 시트 높이나 키보드에 영향받지 않는다.
@@ -128,7 +131,7 @@ public struct BottomSheet: View {
                         VStack(spacing: 0) {
                             SwiftUI.Color.clear
                                 .frame(height: reservedNavigationHeight)
-                            if navigation == nil || isNavigationMeasured || isContentMeasured {
+                            if isContainerMeasured, navigation == nil || isNavigationMeasured || isContentMeasured {
                                 BottomSheetContentLayout(
                                     visibleHeight: visibleContentHeight,
                                     maximumHeight: maximumContentHeight,
@@ -169,7 +172,10 @@ public struct BottomSheet: View {
 
                     navigationView
                 }
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { containerHeight = $0 })
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: {
+                    containerHeight = $0
+                    if $0 > 0 { isContainerMeasured = true }
+                })
 
                 if let actionArea {
                     actionArea()
@@ -326,7 +332,7 @@ public struct BottomSheet: View {
         max(0, scrollViewHeight - containerHeight)
     }
 
-    /// 스크롤이 없는 시트는 가려진 콘텐츠도 없으므로 바닥에 닿은 것으로 본다.
+    /// 시트가 스크롤되지 않으면 바닥에 닿은 것으로 본다. 콘텐츠 안쪽 목록의 스크롤 위치는 반영하지 않는다.
     /// (`nil`을 내리면 "신호 없음"이 되어 ``ActionArea``가 그라데이션을 그린다)
     private var contentScrollReachedEnd: Bool {
         isContentOverflowing ? scrollReachedEnd : true
