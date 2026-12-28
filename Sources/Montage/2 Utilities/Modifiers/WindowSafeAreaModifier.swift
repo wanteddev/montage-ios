@@ -117,6 +117,7 @@ private struct WindowSafeAreaReader: UIViewRepresentable {
     final class ReaderView: UIView {
         var action: ((WindowSafeAreaMetrics) -> Void)?
         private var reportedValue: WindowSafeAreaMetrics?
+        private var lastWindowSize: CGSize?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -134,16 +135,36 @@ private struct WindowSafeAreaReader: UIViewRepresentable {
         }
 
         /// 레이아웃 콜백 안에서 SwiftUI 상태를 바로 바꾸지 않도록 다음 런루프에 넘긴다.
+        ///
+        /// 회전할 때는 window 크기가 먼저 바뀌고 인셋은 그 뒤에 바뀐다. 시트 안에서는 뷰 자신의 인셋이 그대로라
+        /// 나중에 바뀐 window 인셋을 콜백으로 받지 못하므로, 넘긴 시점의 값을 읽고 회전이 끝날 즈음 한 번 더 읽는다.
+        /// SwiftUI 시트에서는 회전 중에도 `transitionCoordinator`가 없어 끝나는 시점을 받을 수 없다.
         private func reportIfChanged() {
             guard let window else { return }
-            var value = WindowSafeAreaMetrics(insets: window.safeAreaInsets.insets, size: window.safeAreaSize)
-            value.horizontalFoldFrame = Self.horizontalFoldFrame(in: window)
+            WindowSafeAreaReader.lastMetrics = Self.metrics(of: window)
+            DispatchQueue.main.async { [weak self] in
+                self?.report()
+            }
+            guard window.bounds.size != lastWindowSize else { return }
+            lastWindowSize = window.bounds.size
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.report()
+            }
+        }
+
+        private func report() {
+            guard let window else { return }
+            let value = Self.metrics(of: window)
             WindowSafeAreaReader.lastMetrics = value
             guard value != reportedValue else { return }
             reportedValue = value
-            DispatchQueue.main.async { [weak self] in
-                self?.action?(value)
-            }
+            action?(value)
+        }
+
+        private static func metrics(of window: UIWindow) -> WindowSafeAreaMetrics {
+            var value = WindowSafeAreaMetrics(insets: window.safeAreaInsets.insets, size: window.safeAreaSize)
+            value.horizontalFoldFrame = horizontalFoldFrame(in: window)
+            return value
         }
 
         /// window에서 가로로 지나는 접는 선을 찾는다.
