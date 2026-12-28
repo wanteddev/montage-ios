@@ -99,59 +99,78 @@ public struct BottomSheet: View {
     @State private var navigationScrollOffset: CGFloat = 0
     @State private var scrollReachedEnd = true
     @State private var isContentMeasured = false
+    /// 내비게이션과 콘텐츠를 담는 영역에서 safe area를 뺀 높이. 키보드가 올라오면 그만큼 줄어든다.
+    @State private var containerHeight: CGFloat = 0
+    /// 스크롤 영역의 높이. 아래쪽 safe area까지 포함한다.
+    @State private var scrollViewHeight: CGFloat = 0
+    /// 콘텐츠가 원하는 높이. 시트 높이를 정하는 데 쓴다. 지금 시트 높이나 키보드에 영향받지 않는다.
+    @State private var desiredContentHeight: CGFloat = 0
+    /// 내비게이션 높이를 쟀는지 여부. 재기 전에 콘텐츠를 그리면 콘텐츠의 첫 위치가 내비게이션 뒤가 된다.
+    @State private var isNavigationMeasured = false
     
     /// 뷰의 내용과 동작을 정의합니다.
     public var body: some View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
-                if needHandle && navigation == nil {
+                if handleHeight > 0 {
                     ZStack(alignment: .bottom) {
                         SwiftUI.Color.clear
-                            .frame(height: 12)
+                            .frame(height: handleHeight)
                         RoundedRectangle(cornerRadius: 1000)
                             .foregroundStyle(SwiftUI.Color.semantic(.surfaceNeutralStrong))
                             .frame(width: 40, height: 5)
                     }
                 }
-                if isContentScrollable {
-                    ZStack(alignment: .top) {
-                        ScrollView {
-                            VStack(spacing: 0) {
-                                SwiftUI.Color.clear
-                                    .frame(height: reservedNavigationHeight)
-                                HStack(spacing: 0) {
-                                    Spacer(minLength: 0)
-                                    contentContainer()
-                                    Spacer(minLength: 0)
-                                }
-                            }
-                        }
-                        .onScrollOffsetChange(for: CGFloat.self) { offset in
-                            ModalNavigation.clampedScrollOffset(offset.y)
-                        } action: { _, newValue in
-                            navigationScrollOffset = newValue
-                        }
-                        .onPreferenceChange(ScrollReachedEndPreferenceKey.self) {
-                            scrollReachedEnd = $0 ?? true
-                        }
-                        
-                        navigationView
-                    }
-                } else {
-                    ZStack(alignment: .top) {
+                // 스크롤이 필요한지에 따라 콘텐츠를 다른 분기에 그리면 분기가 바뀔 때 콘텐츠가 새로 만들어져
+                // `@State`가 초기화된다. 항상 같은 ScrollView 안에 둔다.
+                ZStack(alignment: .top) {
+                    ScrollView {
                         VStack(spacing: 0) {
                             SwiftUI.Color.clear
                                 .frame(height: reservedNavigationHeight)
-                            contentContainer()
-                            if bottomSheetContentHeight <= bottomSheetMaxHeight {
-                                Spacer(minLength: 0)
+                            if navigation == nil || isNavigationMeasured || isContentMeasured {
+                                BottomSheetContentLayout(
+                                    visibleHeight: visibleContentHeight,
+                                    maximumHeight: maximumContentHeight,
+                                    bottomInset: bottomSafeAreaHeight
+                                ) {
+                                    // ScrollView 안에는 safe area가 전달되지 않는다. ScrollView를 화면 끝까지 넓히고, 넓어진 만큼을
+                                    // 콘텐츠에 safe area로 다시 넣어 배경은 끝까지 닿고 내용은 그 위에 놓이게 한다.
+                                    // `NavigationStack`은 바깥에서 넣은 safe area를 안쪽에 전달하지 않아 예외다.
+                                    contentContainer()
+                                        .sheetScrollBehavior(isSheet: false, isOverflowing: true)
+                                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                                            SwiftUI.Color.clear
+                                                .frame(height: bottomSafeAreaHeight)
+                                        }
+                                    SwiftUI.Color.clear
+                                        .allowsHitTesting(false)
+                                        .onGeometryChange(
+                                            for: CGFloat.self,
+                                            of: { $0.size.height },
+                                            action: { desiredContentHeight = $0 }
+                                        )
+                                }
                             }
                         }
-
-                        navigationView
                     }
+                    .onScrollOffsetChange(for: CGFloat.self) { offset in
+                        ModalNavigation.clampedScrollOffset(offset.y)
+                    } action: { _, newValue in
+                        navigationScrollOffset = newValue
+                    }
+                    // 콘텐츠가 다 보여도 스크롤을 끄지 않는다. 끄면 콘텐츠 안의 목록을 끌어내려도 시트가 닫히지 않는다.
+                    .sheetScrollBehavior(isSheet: true, isOverflowing: isContentOverflowing)
+                    .onPreferenceChange(ScrollReachedEndPreferenceKey.self) {
+                        scrollReachedEnd = $0 ?? true
+                    }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { scrollViewHeight = $0 })
+                    .ignoresSafeArea(.container, edges: .bottom)
+
+                    navigationView
                 }
-                
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { containerHeight = $0 })
+
                 if let actionArea {
                     actionArea()
                         .environment(\.actionAreaScrollReachedEnd, contentScrollReachedEnd)
@@ -193,7 +212,7 @@ public struct BottomSheet: View {
                 }
             }
         }
-        .onChange(of: contentHeight) { newValue in
+        .onChange(of: desiredContentHeight) { newValue in
             if newValue > 0 { isContentMeasured = true }
         }
         .onWindowSafeAreaChange { windowSafeArea = $0 }
@@ -296,18 +315,21 @@ public struct BottomSheet: View {
     
     // MARK: - Private
     
-    /// 콘텐츠가 시트 높이를 넘겨 스크롤이 생기는지 여부.
-    private var isContentScrollable: Bool {
-        // window 값을 받기 전에는 최대 높이를 모르므로 분기를 바꾸지 않는다. 분기가 바뀌면 콘텐츠 상태가 초기화된다.
-        guard windowSafeArea != nil else { return false }
-        return bottomSheetContentHeight > bottomSheetMaxHeight ||
-            (resize.isFlexible && bottomSheetContentHeight > bottomSheetMaxHeight / 2)
+    /// 콘텐츠가 지금 보이는 영역보다 길어 스크롤해야 하는지 여부. 키보드에 가려진 경우도 포함한다.
+    private var isContentOverflowing: Bool {
+        // 높이를 채우는 콘텐츠는 소수점 오차만큼 어긋날 수 있다.
+        reservedNavigationHeight + contentHeight > containerHeight + 0.5
+    }
+
+    /// 스크롤 영역이 차지하는 아래쪽 safe area 높이. 액션 영역이 있거나 키보드가 올라와 있으면 0이다.
+    private var bottomSafeAreaHeight: CGFloat {
+        max(0, scrollViewHeight - containerHeight)
     }
 
     /// 스크롤이 없는 시트는 가려진 콘텐츠도 없으므로 바닥에 닿은 것으로 본다.
     /// (`nil`을 내리면 "신호 없음"이 되어 ``ActionArea``가 그라데이션을 그린다)
     private var contentScrollReachedEnd: Bool {
-        isContentScrollable ? scrollReachedEnd : true
+        isContentOverflowing ? scrollReachedEnd : true
     }
 
     @ViewBuilder
@@ -319,18 +341,23 @@ public struct BottomSheet: View {
                     .needHandleArea(needHandle)
             }
         }
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { navigationHeight = $0 })
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: {
+            navigationHeight = $0
+            isNavigationMeasured = true
+        })
     }
     
     @ViewBuilder
     private func contentContainer() -> some View {
-        content()
-            .padding(contentEdgeInsets)
-            .onGeometryChange(
-                for: CGFloat.self,
-                of: { $0.size.height },
-                action: { contentHeight = $0 }
-            )
+        VStack(spacing: 0) {
+            content()
+        }
+        .padding(contentEdgeInsets)
+        .onGeometryChange(
+            for: CGFloat.self,
+            of: { $0.size.height },
+            action: { contentHeight = $0 }
+        )
     }
     
     /// 바텀 시트 위쪽 모서리의 반경.
@@ -386,7 +413,7 @@ public struct BottomSheet: View {
     /// 세로 반접힘처럼 접는 선이 가로로 지나면 높이를 접는 선 아래 높이로 줄인다.
     ///
     /// 시스템은 가로로 지나는 접는 선을 피해 시트를 옮겨 주지 않는다. 시트는 아래에 붙어 있으므로 높이만 줄이면
-    /// 아래쪽 절반에 놓인다. 넘치는 콘텐츠는 ``isContentScrollable``에 따라 시트 안에서 스크롤한다.
+    /// 아래쪽 절반에 놓인다. 넘치는 콘텐츠는 시트 안에서 스크롤한다.
     private func clampedBelowFold(_ height: CGFloat) -> CGFloat {
         guard modalKind == .bottomSheet, let heightBelowFold = windowSafeArea?.heightBelowHorizontalFold else {
             return height
@@ -395,14 +422,30 @@ public struct BottomSheet: View {
     }
     
     private var bottomSheetContentHeight: CGFloat {
-        (needHandle && navigation == nil ? 12 : 0) + navigationAndContentHeight + actionAreaHeight
+        handleHeight + navigationAndContentHeight + actionAreaHeight
+    }
+
+    /// 핸들이 차지하는 높이. 내비게이션이 있으면 핸들을 내비게이션이 그리므로 0이다.
+    private var handleHeight: CGFloat {
+        needHandle && navigation == nil ? 12 : 0
     }
 
     /// 내비게이션과 콘텐츠가 차지하는 높이. `floating`은 콘텐츠와 겹치므로 둘 중 큰 쪽이다.
     private var navigationAndContentHeight: CGFloat {
         navigation?().overlaysContent == true
-            ? max(navigationHeight, contentHeight)
-            : navigationHeight + contentHeight
+            ? max(navigationHeight, desiredContentHeight)
+            : navigationHeight + desiredContentHeight
+    }
+
+    /// 지금 콘텐츠가 보이는 높이. 키보드가 올라오면 그만큼 줄어든다.
+    private var visibleContentHeight: CGFloat? {
+        containerHeight > 0 ? max(0, containerHeight - reservedNavigationHeight) : nil
+    }
+
+    /// 시트가 가장 커졌을 때 콘텐츠가 쓸 수 있는 높이.
+    private var maximumContentHeight: CGFloat? {
+        guard windowSafeArea != nil else { return nil }
+        return max(0, clampedBelowFold(maxDetentHeight) - handleHeight - reservedNavigationHeight - actionAreaHeight)
     }
 
     /// 콘텐츠 위에 비워 둘 내비게이션 높이. `floating`은 콘텐츠 위에 떠 있으므로 0이다.
@@ -426,6 +469,77 @@ public struct BottomSheet: View {
             ]
         default:
             return [.height(bottomSheetMaxHeight)]
+        }
+    }
+}
+
+/// ScrollView 안의 콘텐츠에 시트에서 쓸 수 있는 높이를 제안하고, 콘텐츠가 원하는 높이를 따로 잰다.
+///
+/// ScrollView는 콘텐츠에 높이를 제안하지 않아, `NavigationStack`이나 `Spacer`처럼 높이를 채우는 콘텐츠가 접힌다.
+///
+/// 첫 번째 하위 뷰가 콘텐츠다. 두 번째는 보이지 않는 측정용 뷰로, 시트가 가장 커졌을 때의 콘텐츠 높이로 놓인다.
+/// 시트 높이는 이 값으로 정한다. 보이는 콘텐츠의 높이로 정하면 시트 높이와 콘텐츠 높이가 서로를 바꿔 끝없이 반복된다.
+private struct BottomSheetContentLayout: Layout {
+    let visibleHeight: CGFloat?
+    let maximumHeight: CGFloat?
+    /// 콘텐츠 높이에 포함된 아래쪽 safe area.
+    let bottomInset: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let size = content.sizeThatFits(contentProposal(for: content, width: proposal.width, limit: visibleHeight))
+        return .init(width: proposal.width ?? size.width, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let content = subviews.first, let ruler = subviews.last else { return }
+        content.place(
+            at: .init(x: bounds.midX, y: bounds.minY),
+            anchor: .top,
+            proposal: contentProposal(for: content, width: bounds.width, limit: visibleHeight)
+        )
+        let desiredSize = content.sizeThatFits(
+            contentProposal(for: content, width: bounds.width, limit: maximumHeight)
+        )
+        ruler.place(
+            at: bounds.origin,
+            proposal: .init(width: bounds.width, height: max(0, desiredSize.height - bottomInset))
+        )
+    }
+
+    /// 높이를 채우는 콘텐츠에는 `limit`을 제안하고, 다 들어가지 않는 콘텐츠에는 제안하지 않아 시트 안에서 스크롤하게 한다.
+    private func contentProposal(for content: LayoutSubview, width: CGFloat?, limit: CGFloat?) -> ProposedViewSize {
+        let unlimited = ProposedViewSize(width: width, height: nil)
+        guard let limit else { return unlimited }
+        let naturalHeight = content.sizeThatFits(unlimited).height
+        // 소수점 오차 때문에 콘텐츠가 줄어들지 않게 한다.
+        guard naturalHeight > limit + bottomInset + 0.5 else {
+            return .init(width: width, height: max(limit + bottomInset, naturalHeight))
+        }
+        // 긴 `Text`는 좁은 높이를 제안하면 스스로 잘린다. 안쪽에 스크롤처럼 높이를 채우는 뷰가 있을 때만 제안한다.
+        guard content.sizeThatFits(.init(width: width, height: .infinity)).height == .infinity else { return unlimited }
+        // 키보드가 올라오는 동안에는 보이는 높이가 콘텐츠의 최소 높이보다 잠깐 작아진다. 그때 안쪽 목록이 전부 펼쳐졌다가
+        // 접히지 않도록 시트가 가장 커졌을 때의 높이를 다음으로 제안한다.
+        let limits = [limit, maximumHeight].compactMap { $0 }.map { $0 + bottomInset }
+        let fitting = limits.first { content.sizeThatFits(.init(width: width, height: $0)).height <= $0 + 0.5 }
+        return .init(width: width, height: fitting)
+    }
+}
+
+private extension View {
+    /// 콘텐츠가 넘치지 않는 시트가 스크롤처럼 보이지 않게 한다.
+    ///
+    /// 이 설정들은 하위 스크롤에도 전해지므로, 콘텐츠에는 `isSheet: false`로 기본 동작을 되돌린다.
+    @ViewBuilder
+    func sheetScrollBehavior(isSheet: Bool, isOverflowing: Bool) -> some View {
+        if #available(iOS 26, *) {
+            scrollBounceBehavior(isSheet ? .basedOnSize : .automatic)
+                .scrollClipDisabled(!isOverflowing)
+        } else if #available(iOS 17, *) {
+            // iOS 18.5에서 `.basedOnSize`를 쓰면 콘텐츠 안의 목록을 끌어내려도 시트가 닫히지 않을 때가 있어 쓰지 않는다.
+            scrollClipDisabled(!isOverflowing)
+        } else {
+            self
         }
     }
 }
