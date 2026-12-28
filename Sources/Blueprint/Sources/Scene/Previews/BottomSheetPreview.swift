@@ -17,6 +17,7 @@ struct BottomSheetPreview: View {
     @State private var fixedRatio: CGFloat = 0.6
     @State private var fixedHeight: CGFloat = 200
     @State private var handle = false
+    @State private var dismissOnTapOutside = true
     @State private var contentVerticalIndex = 0
     @State private var contentHorizontalIndex = 1
 
@@ -61,7 +62,12 @@ struct BottomSheetPreview: View {
                 default:
                     EmptyView()
                 }
-                ToggleOptionRow("handle", isOn: $handle)
+                HStack {
+                    ToggleOption("handle", isOn: $handle)
+                    if !handle {
+                        ToggleOption("dismissOnTapOutside", isOn: $dismissOnTapOutside)
+                    }
+                }
                 HStack {
                     ToggleOption("navigation", isOn: $navigation)
                     if navigation {
@@ -97,6 +103,7 @@ struct BottomSheetPreview: View {
             isPresented: $show,
             isFullScreenCover: isFullModal,
             needHandle: handle,
+            dismissOnTapOutside: dismissOnTapOutside,
             resize: bottomSheetResizes[resizeIndex],
             contentVerticalPadding: contentVerticalPaddings[contentVerticalIndex].value,
             contentHorizontalPadding: contentHorizontalPaddings[contentHorizontalIndex].value,
@@ -128,6 +135,10 @@ struct BottomSheetPreview: View {
             ZStack(alignment: .trailing) {
                 Text("Color List").font(.largeTitle)
                     .frame(maxWidth: .infinity)
+                // 핸들도 바깥 탭 닫기도 없으면 닫을 수단이 없으므로 닫기 버튼을 둔다.
+                if !handle, !dismissOnTapOutside {
+                    IconButton(icon: .close) { show = false }
+                }
             }
             ForEach(0..<itemCounts[itemCountsIndex], id: \.self) { index in
                 ZStack {

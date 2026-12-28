@@ -10,6 +10,45 @@ Each major section is written against the **last release tag of the previous maj
 
 ---
 
+## 4.8
+
+**Baseline: v4.7.1 → 4.8.0**
+
+### BottomSheet swipe-to-dismiss without a handle
+
+**Kind: Visual check**
+
+Since 4.8.0, a bottom sheet without a handle (`needHandle: false`, `.needHandle(false)`) no longer closes when swiped down, matching Montage on Android and the web. Tapping outside (the dim) still closes it. To turn off the outside tap as well, pass `false` to the new `dismissOnTapOutside` option.
+
+| Situation | 4.7 | 4.8 |
+|---|---|---|
+| No handle, swipe down | Closes | **Does not close** |
+| No handle, tap the dim | Closes | Closes |
+| No handle + `dismissOnTapOutside: false` | - | Swipe and dim tap both blocked |
+| No handle + `interactiveDismissDisabled()` | Swipe and dim tap both blocked | **Dim tap closes** |
+| Handle shown (with or without `interactiveDismissDisabled()`) | As before | No change |
+| `isFullScreenCover: true` | Does not close on swipe | No change |
+
+A sheet without a handle does not close on swipe even if its content applies `interactiveDismissDisabled(false)`. There is **no replacement** for swipe-to-dismiss without a handle; show the handle on screens that should close on swipe. There is also **no replacement** for turning off only the outside tap on a sheet with a handle. iOS sheets handle the swipe and the outside tap together, so `dismissOnTapOutside` applies only to sheets without a handle.
+
+A sheet without a handle that used `interactiveDismissDisabled()` to block the outside tap now closes on an outside tap. To keep the old behavior, turn off `dismissOnTapOutside`.
+
+```swift
+// 4.7
+BottomSheet { content }
+    .needHandle(false)
+    .interactiveDismissDisabled()
+
+// 4.8
+BottomSheet { content }
+    .needHandle(false)
+    .dismissOnTapOutside(false)
+```
+
+**Screens to check**: for the screens found by `grep -rnE "needHandle(: |\()false" --include='*.swift'`, make sure there is a way to close the sheet besides swiping (a close button or the dim tap). Where the same sheet also applies `interactiveDismissDisabled`, check whether it needs `dismissOnTapOutside(false)`.
+
+---
+
 ## 4.7
 
 **Baseline: v4.7.0 → 4.7.1**
