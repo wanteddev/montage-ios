@@ -30,6 +30,22 @@ The full-screen form (`.bottomSheet(isFullScreenCover: true)`) is not affected. 
 
 **Screens to check**: open the screens found by `grep -rn "\.bottomSheet(" --include='*.swift'` in portrait half-fold on Duo, and confirm the main buttons stay visible at the reduced height and the content scrolls.
 
+### BottomSheet keeps content state
+
+**Kind: Visual check**
+
+`.bottomSheet` and `BottomSheet` now always draw the content inside the same scroll area. 4.7.0 switched between two structures depending on whether the content exceeded the sheet height, so the content was recreated and its `@State` was reset whenever that changed. The API is unchanged. If the content is a `NavigationStack`, check its bottom spacing and adjust it if needed.
+
+| Situation | 4.7.0 | 4.7.1 |
+|---|---|---|
+| Content grows past the sheet height or shrinks back | `@State` resets and `onAppear` runs again | **Kept** |
+| Content contains a `ScrollView` or `List` | The whole sheet sometimes scrolls | **Only the inner list scrolls** (when everything except the list fits in the sheet) |
+| Content that fills the height (`Spacer` and so on) in a `.hug` sheet, iOS 18 | Sometimes opens at the content's minimum height | **Grows to the maximum height** (same as iOS 26 and later) |
+| Content is a `NavigationStack` and there is no `actionArea` | Ends above the bottom safe area | **Extends to the screen edge, so the home indicator can cover the end of a list or a bottom button** |
+| Dragging up a sheet whose content fits, iOS 18 and earlier | Does not move | Bounces slightly |
+
+**Screens to check**: among the screens found by `grep -rnE "\.bottomSheet\(|BottomSheet \{" --include='*.swift'`, if the content is a `NavigationStack`, confirm the end of the list and the bottom buttons are not covered by the home indicator. If they are, add bottom spacing inside the content, or use SwiftUI's `.fullScreenCover` for a full-screen modal. If a `.hug` sheet fills its height with a `Spacer` or `ScrollView`, confirm the sheet height is what you intend. Use `.fixedHeight` or `.fixedRatio` for a shorter sheet.
+
 ### Popover corners on iOS 26.0
 
 **Kind: Visual check**
