@@ -47,6 +47,22 @@ BottomSheet { content }
 
 **확인할 화면**: `grep -rnE "needHandle(: |\()false" --include='*.swift'`로 찾은 화면에 쓸어내리기 말고 닫는 수단(닫기 버튼, dim 탭)이 있는지 확인하세요. 같은 시트에 `interactiveDismissDisabled`를 함께 건 곳은 `dismissOnTapOutside(false)`가 필요한지 확인하세요.
 
+### 화면을 돌린 뒤의 BottomSheet 높이와 하단 여백
+
+**성격: 화면 확인**
+
+4.8.0부터 바텀시트를 띄운 채 화면을 돌려도 시트 높이와 하단 버튼 위치가 새로 열었을 때와 같습니다. 이전에는 돌리는 도중의 safe area로 높이를 정해 시트가 낮게 남거나, 키보드가 없는데도 키보드용 여백 20pt가 들어갈 때가 있었습니다. 코드를 고칠 필요는 없습니다.
+
+| 돌린 뒤 | 4.7 | 4.8 |
+|---|---|---|
+| `.bottomSheet`, `BottomSheet` 높이 | 새로 열었을 때보다 낮을 때가 있음 | **새로 열었을 때와 같음** |
+| 키보드가 없을 때 `ActionArea`, 아래쪽 `Toast`, `SnackBar`의 하단 여백 | 20pt가 더 들어갈 때가 있음 | **더 들어가지 않음** |
+| 키보드가 올라와 있을 때의 하단 여백 | 20pt | 변화 없음 |
+
+`Popup` 안의 `ActionArea`는 원래 이 여백을 넣지 않아 그대로입니다.
+
+**확인할 화면**: `grep -rnE "\.bottomSheet\(|BottomSheet \{|ActionArea\(|\.(actionArea|toast|snackBar)\(" --include='*.swift'`로 찾은 화면 중 회전을 지원하는 화면을 키보드 없이 돌려, 시트 높이와 하단 버튼 위치가 새로 열었을 때와 같은지 확인하세요. 어긋난 위치를 맞추려고 여백이나 높이를 직접 보정한 곳이 있으면 빼세요.
+
 ---
 
 ## 4.7
