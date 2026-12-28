@@ -47,6 +47,22 @@ BottomSheet { content }
 
 **Screens to check**: for the screens found by `grep -rnE "needHandle(: |\()false" --include='*.swift'`, make sure there is a way to close the sheet besides swiping (a close button or the dim tap). Where the same sheet also applies `interactiveDismissDisabled`, check whether it needs `dismissOnTapOutside(false)`.
 
+### BottomSheet height and bottom spacing after rotation
+
+**Kind: Visual check**
+
+Since 4.8.0, rotating the screen while a bottom sheet is open leaves the sheet height and the bottom buttons where they would be if the sheet had just been opened. Previously the height could be computed from the safe area in the middle of the rotation, leaving the sheet too short, or the 20pt keyboard spacing could be added with no keyboard on screen. No code changes are needed.
+
+| After rotation | 4.7 | 4.8 |
+|---|---|---|
+| `.bottomSheet` and `BottomSheet` height | Sometimes shorter than when newly opened | **Same as when newly opened** |
+| Bottom spacing of `ActionArea`, bottom `Toast`, and `SnackBar` without a keyboard | Sometimes 20pt extra | **No extra spacing** |
+| Bottom spacing while the keyboard is up | 20pt | No change |
+
+`ActionArea` inside a `Popup` never added this spacing, so it does not change.
+
+**Screens to check**: among the screens found by `grep -rnE "\.bottomSheet\(|BottomSheet \{|ActionArea\(|\.(actionArea|toast|snackBar)\(" --include='*.swift'`, rotate the ones that support rotation with no keyboard on screen, and confirm the sheet height and bottom buttons match a newly opened sheet. On iPhone Duo, rotate in both the half-folded and fully unfolded states. Remove any padding or height you added by hand to compensate for the offset.
+
 ---
 
 ## 4.7
