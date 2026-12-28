@@ -302,6 +302,12 @@
           "kind": "method"
         },
         {
+          "name": "dismissOnTapOutside(_:)",
+          "signature": "func dismissOnTapOutside(Bool) -> BottomSheet",
+          "summary": "바깥(dim)을 탭했을 때 닫을지 설정합니다.",
+          "kind": "method"
+        },
+        {
           "name": "ignoresEdgeInsets(_:)",
           "signature": "func ignoresEdgeInsets(Bool) -> BottomSheet",
           "summary": "컨텐츠의 기본 여백을 무시할지 설정합니다.",

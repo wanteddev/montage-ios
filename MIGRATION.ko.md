@@ -10,6 +10,45 @@
 
 ---
 
+## 4.8
+
+**기준선: v4.7.1 → 4.8.0**
+
+### BottomSheet 핸들 없을 때 쓸어내려 닫기
+
+**성격: 화면 확인**
+
+4.8.0부터 핸들이 없는 바텀시트(`needHandle: false`, `.needHandle(false)`)는 아래로 쓸어내려도 닫히지 않습니다. Android·웹 Montage와 같은 동작입니다. 바깥(dim)을 탭하면 지금처럼 닫힙니다. 바깥 탭 닫기까지 끄려면 새 옵션 `dismissOnTapOutside`를 `false`로 줍니다.
+
+| 상황 | 4.7 | 4.8 |
+|---|---|---|
+| 핸들 없음, 쓸어내리기 | 닫힘 | **닫히지 않음** |
+| 핸들 없음, dim 탭 | 닫힘 | 닫힘 |
+| 핸들 없음 + `dismissOnTapOutside: false` | - | 쓸어내리기·dim 탭 모두 막힘 |
+| 핸들 없음 + `interactiveDismissDisabled()` | 쓸어내리기·dim 탭 모두 막힘 | **dim 탭으로 닫힘** |
+| 핸들 있음 (`interactiveDismissDisabled()` 여부 무관) | 이전과 같음 | 변화 없음 |
+| `isFullScreenCover: true` | 쓸어내려 닫히지 않음 | 변화 없음 |
+
+핸들이 없는 시트는 콘텐츠 안쪽에 `interactiveDismissDisabled(false)`를 걸어도 쓸어내려 닫히지 않습니다. 핸들 없이 쓸어내려 닫는 방법은 **대응 없음**입니다. 쓸어내려 닫혀야 하는 화면은 핸들을 켜세요. 핸들이 있는 시트에서 바깥 탭 닫기만 끄는 방법도 **대응 없음**입니다. iOS 시트는 쓸어내리기와 바깥 탭을 함께 다루므로 `dismissOnTapOutside`는 핸들이 없는 시트에만 적용됩니다.
+
+핸들 없이 `interactiveDismissDisabled()`로 바깥 탭까지 막던 시트는 그대로 두면 바깥 탭으로 닫힙니다. 이전 동작을 지키려면 `dismissOnTapOutside`를 끕니다.
+
+```swift
+// 4.7
+BottomSheet { content }
+    .needHandle(false)
+    .interactiveDismissDisabled()
+
+// 4.8
+BottomSheet { content }
+    .needHandle(false)
+    .dismissOnTapOutside(false)
+```
+
+**확인할 화면**: `grep -rnE "needHandle(: |\()false" --include='*.swift'`로 찾은 화면에 쓸어내리기 말고 닫는 수단(닫기 버튼, dim 탭)이 있는지 확인하세요. 같은 시트에 `interactiveDismissDisabled`를 함께 건 곳은 `dismissOnTapOutside(false)`가 필요한지 확인하세요.
+
+---
+
 ## 4.7
 
 **기준선: v4.7.0 → 4.7.1**
