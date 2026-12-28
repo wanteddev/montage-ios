@@ -61,7 +61,7 @@ Since 4.8.0, rotating the screen while a bottom sheet is open leaves the sheet h
 
 `ActionArea` inside a `Popup` never added this spacing, so it does not change.
 
-**Screens to check**: among the screens found by `grep -rnE "\.bottomSheet\(|BottomSheet \{|ActionArea\(|\.(actionArea|toast|snackBar)\(" --include='*.swift'`, rotate the ones that support rotation with no keyboard on screen, and confirm the sheet height and bottom buttons match a newly opened sheet. Remove any padding or height you added by hand to compensate for the offset.
+**Screens to check**: among the screens found by `grep -rnE "\.bottomSheet\(|BottomSheet \{|ActionArea\(|\.(actionArea|toast|snackBar)\(" --include='*.swift'`, rotate the ones that support rotation with no keyboard on screen, and confirm the sheet height and bottom buttons match a newly opened sheet. On iPhone Duo, rotate in both the half-folded and fully unfolded states. Remove any padding or height you added by hand to compensate for the offset.
 
 ---
 

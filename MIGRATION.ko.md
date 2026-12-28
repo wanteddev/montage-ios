@@ -61,7 +61,7 @@ BottomSheet { content }
 
 `Popup` 안의 `ActionArea`는 원래 이 여백을 넣지 않아 그대로입니다.
 
-**확인할 화면**: `grep -rnE "\.bottomSheet\(|BottomSheet \{|ActionArea\(|\.(actionArea|toast|snackBar)\(" --include='*.swift'`로 찾은 화면 중 회전을 지원하는 화면을 키보드 없이 돌려, 시트 높이와 하단 버튼 위치가 새로 열었을 때와 같은지 확인하세요. 어긋난 위치를 맞추려고 여백이나 높이를 직접 보정한 곳이 있으면 빼세요.
+**확인할 화면**: `grep -rnE "\.bottomSheet\(|BottomSheet \{|ActionArea\(|\.(actionArea|toast|snackBar)\(" --include='*.swift'`로 찾은 화면 중 회전을 지원하는 화면을 키보드 없이 돌려, 시트 높이와 하단 버튼 위치가 새로 열었을 때와 같은지 확인하세요. iPhone Duo에서는 반접힘과 완전히 펼친 상태에서 각각 돌려 보세요. 어긋난 위치를 맞추려고 여백이나 높이를 직접 보정한 곳이 있으면 빼세요.
 
 ---
 
