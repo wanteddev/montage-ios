@@ -40,8 +40,9 @@ import SwiftUI
 ///
 /// `presentationDetents`·`interactiveDismissDisabled`처럼 SwiftUI 표준 시트 옵션을 함께
 /// 얹어야 할 때는 이 타입을 직접 만들어 `.sheet` 안에 넣습니다. 수정자는 표시까지 맡으므로
-/// 그 옵션을 끼워 넣을 자리가 없습니다. 핸들을 보이면서 쓸어내려 닫기만 막으려면
-/// `interactiveDismissDisabled()`를 함께 얹습니다.
+/// 그 옵션을 끼워 넣을 자리가 없습니다. 핸들을 보이면서 닫기를 막으려면
+/// `interactiveDismissDisabled()`를 함께 얹습니다. iOS 시트는 쓸어내리기와 바깥(dim) 탭을 함께
+/// 다루므로, 이렇게 하면 쓸어내리기와 바깥 탭 모두로 닫히지 않습니다. 쓸어내리기만 막는 방법은 없습니다.
 ///
 /// ```swift
 /// .sheet(isPresented: $showBottomSheet) {
